@@ -1,8 +1,4 @@
 #!/usr/bin/env python3
-"""
-OpenCTI External Import Connector for offensive.agency
-Imports the public STIX 2.1 feed of exposed offensive AI agent consoles.
-"""
 
 import json
 import os
@@ -44,7 +40,6 @@ class OffensiveAgencyConnector:
         self.etag = None
 
     def _fetch_stix_bundle(self):
-        """Download the STIX bundle, using ETag if available."""
         headers = {}
         if self.etag:
             headers["If-None-Match"] = self.etag
@@ -82,7 +77,6 @@ class OffensiveAgencyConnector:
             raise
 
     def process_message(self):
-        """Main process called by the scheduler."""
         self.helper.log_info("Starting Offensive.Agency import")
 
         try:
@@ -92,30 +86,25 @@ class OffensiveAgencyConnector:
                 self.helper.log_info("Nothing to import (feed unchanged)")
                 return
 
-            # Initiate a work for tracking
             work_id = self.helper.api.work.initiate_work(
                 self.helper.connect_id,
                 "Offensive.Agency STIX import",
             )
 
-            # Send the full bundle
             self.helper.send_stix2_bundle(
                 json.dumps(bundle),
                 update=True,
                 work_id=work_id,
             )
 
-            # Mark work as processed
             self.helper.api.work.to_processed(work_id, "Import completed successfully")
 
             self.helper.log_info("STIX bundle successfully sent to OpenCTI")
 
         except Exception as e:
             self.helper.log_error(f"Import failed: {e}")
-            # The scheduler will retry on the next interval
 
     def run(self):
-        """Start the connector with scheduled runs."""
         self.helper.log_info("Offensive.Agency connector started")
         self.helper.schedule_iso(
             message_callback=self.process_message,

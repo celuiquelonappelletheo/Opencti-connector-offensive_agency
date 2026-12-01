@@ -2,43 +2,43 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
-Connector **EXTERNAL_IMPORT** pour [OpenCTI](https://github.com/OpenCTI-Platform/opencti) qui importe le feed STIX 2.1 public d’[offensive.agency](https://www.offensive.agency).
+**EXTERNAL_IMPORT** connector for [OpenCTI](https://github.com/OpenCTI-Platform/opencti) that imports the public STIX 2.1 feed from [offensive.agency](https://www.offensive.agency).
 
-Le feed recense des adresses IP hébergeant des **consoles d’agents offensifs exposés** (ARTEX, CyberStrikeAI, PentAGI, HexStrike AI, etc.). Chaque IP est représentée par un Indicator lié à un ou plusieurs objets Tool.
+The feed lists IP addresses hosting **exposed offensive agent consoles** (ARTEX, CyberStrikeAI, PentAGI, HexStrike AI, etc.). Each IP is represented as an Indicator linked to one or more Tool objects.
 
-## Fonctionnalités
+## Features
 
-- Import du bundle STIX 2.1 complet (`/api/v1/feeds/stix.json`)
-- Planification configurable (par défaut toutes les 24 h)
-- Support **ETag** pour éviter les téléchargements inutiles
-- Dédoublonnage natif OpenCTI via les STIX IDs (`update=True`)
-- Aucune authentification requise sur l’API offensive.agency
-- Suivi des works dans l’interface OpenCTI
-- Déploiement Docker prêt
+- Imports the full STIX 2.1 bundle (`/api/v1/feeds/stix.json`)
+- Configurable schedule (default: every 24 hours)
+- **ETag** support to avoid unnecessary downloads
+- Native OpenCTI deduplication via STIX IDs (`update=True`)
+- No authentication required on the offensive.agency API
+- Work tracking in the OpenCTI interface
+- Docker-ready deployment
 
 ## Installation
 
-### Prérequis
+### Requirements
 
 - OpenCTI ≥ 6.x
-- Un utilisateur dédié dans le groupe **Connectors** avec un token API généré
+- A dedicated user in the **Connectors** group with an API token
 
-### Déploiement Docker (recommandé)
+### Docker Deployment (recommended)
 
-1. Clone le repository :
+1. Clone the repository:
 
 ```bash
 git clone https://github.com/celuiquelonappelletheo/Opencti-connector-offensive_agency.git
 cd Opencti-connector-offensive_agency
 ```
 
-2. Construis l’image :
+2. Build the image:
 
 ```bash
 docker build -t opencti/connector-offensive-agency:latest .
 ```
 
-3. Ajoute le service dans ton `docker-compose.yml` OpenCTI :
+3. Add the service to your OpenCTI `docker-compose.yml`:
 
 ```yaml
 connector-offensive-agency:
@@ -46,24 +46,24 @@ connector-offensive-agency:
   environment:
     - OPENCTI_URL=http://opencti:8080
     - OPENCTI_TOKEN=ChangeMe
-    - CONNECTOR_ID=ChangeMe          # UUID v4 unique
+    - CONNECTOR_ID=ChangeMe          # unique UUID v4
     - CONNECTOR_NAME=Offensive.Agency
     - CONNECTOR_SCOPE=identity,tool,indicator,relationship
     - CONNECTOR_LOG_LEVEL=info
-    - CONNECTOR_DURATION_PERIOD=P1D  # Toutes les 24h
+    - CONNECTOR_DURATION_PERIOD=P1D  # every 24 hours
     - CONNECTOR_CONFIDENCE_LEVEL=60
   restart: unless-stopped
   depends_on:
     - opencti
 ```
 
-4. Lance le connector :
+4. Start the connector:
 
 ```bash
 docker compose up -d connector-offensive-agency
 ```
 
-### Lancement manuel
+### Manual Run
 
 ```bash
 cd src
@@ -74,38 +74,38 @@ export CONNECTOR_ID=$(uuidgen)
 python main.py
 ```
 
-## Variables d’environnement
+## Environment Variables
 
-| Variable | Obligatoire | Défaut | Description |
-|----------|-------------|--------|-------------|
-| `OPENCTI_URL` | Oui | - | URL de ton instance OpenCTI |
-| `OPENCTI_TOKEN` | Oui | - | Token API de l’utilisateur connector |
-| `CONNECTOR_ID` | Oui | - | UUID unique du connector (ne pas changer) |
-| `CONNECTOR_NAME` | Non | Offensive.Agency | Nom affiché dans OpenCTI |
-| `CONNECTOR_SCOPE` | Non | identity,tool,indicator,relationship | Types d’objets importés |
-| `CONNECTOR_LOG_LEVEL` | Non | info | Niveau de log (`debug`, `info`, `warning`, `error`) |
-| `CONNECTOR_DURATION_PERIOD` | Non | P1D | Intervalle ISO 8601 (`P1D` = 24h, `PT12H` = 12h) |
-| `CONNECTOR_CONFIDENCE_LEVEL` | Non | 60 | Niveau de confiance des objets (0-100) |
-| `OFFENSIVE_AGENCY_URL` | Non | https://www.offensive.agency/api/v1/feeds/stix.json | URL du feed STIX |
-| `OFFENSIVE_AGENCY_TIMEOUT` | Non | 180 | Timeout en secondes pour le téléchargement |
-| `OPENCTI_SSL_VERIFY` | Non | true | Vérification du certificat SSL OpenCTI |
+| Variable | Required | Default | Description |
+|----------|----------|---------|-------------|
+| `OPENCTI_URL` | Yes | - | URL of your OpenCTI instance |
+| `OPENCTI_TOKEN` | Yes | - | API token of the connector user |
+| `CONNECTOR_ID` | Yes | - | Unique UUID of the connector (do not change) |
+| `CONNECTOR_NAME` | No | Offensive.Agency | Name displayed in OpenCTI |
+| `CONNECTOR_SCOPE` | No | identity,tool,indicator,relationship | Object types to import |
+| `CONNECTOR_LOG_LEVEL` | No | info | Log level (`debug`, `info`, `warning`, `error`) |
+| `CONNECTOR_DURATION_PERIOD` | No | P1D | ISO 8601 interval (`P1D` = 24h, `PT12H` = 12h) |
+| `CONNECTOR_CONFIDENCE_LEVEL` | No | 60 | Confidence level of imported objects (0-100) |
+| `OFFENSIVE_AGENCY_URL` | No | https://www.offensive.agency/api/v1/feeds/stix.json | STIX feed URL |
+| `OFFENSIVE_AGENCY_TIMEOUT` | No | 180 | Download timeout in seconds |
+| `OPENCTI_SSL_VERIFY` | No | true | Verify OpenCTI SSL certificate |
 
-## Dédoublonnage
+## Deduplication
 
-OpenCTI gère nativement le dédoublonnage grâce aux **STIX IDs déterministes** générés par offensive.agency.
+OpenCTI natively handles deduplication thanks to the **deterministic STIX IDs** generated by offensive.agency.
 
-Le connector envoie le bundle avec `update=True` :
-- Nouvel objet → création
-- Objet existant (même STIX ID) → mise à jour
+The connector sends the bundle with `update=True`:
+- New object → created
+- Existing object (same STIX ID) → updated
 
-Aucun doublon n’est créé même en cas de ré-exécution quotidienne.
+No duplicates are created even with daily re-runs.
 
 ## Notes
 
-- Les données sont mises à jour une fois par jour côté offensive.agency → un intervalle de **24h** est idéal.
-- Le feed exclut déjà les CDN fronts pour limiter les faux positifs.
-- Les indicateurs sont de type `anomalous-activity` et portent des labels du type `agent:artex`.
+- Data is updated once a day on the offensive.agency side → a **24h** interval is ideal.
+- The feed already excludes CDN fronts to reduce false positives.
+- Indicators are of type `anomalous-activity` and carry labels such as `agent:artex`.
 
-## Licence
+## License
 
 MIT
