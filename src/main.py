@@ -37,6 +37,7 @@ class OffensiveAgencyConnector:
             "https://www.offensive.agency/api/v1/feeds/stix.json",
         )
         self.timeout = int(os.environ.get("OFFENSIVE_AGENCY_TIMEOUT", 180))
+        self.duration_period = os.environ.get("CONNECTOR_DURATION_PERIOD", "P1D")
         self.etag = None
 
     def _fetch_stix_bundle(self):
@@ -108,7 +109,7 @@ class OffensiveAgencyConnector:
         self.helper.log_info("Offensive.Agency connector started")
         self.helper.schedule_iso(
             message_callback=self.process_message,
-            duration_period=self.helper.get_config()["connector"]["duration_period"],
+            duration_period=self.duration_period,
         )
 
 
